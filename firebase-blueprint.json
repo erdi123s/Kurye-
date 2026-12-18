@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "LedgerEntry": {
+      "title": "LedgerEntry",
+      "description": "Kurye gelir, gider, yakıt alımı ve araç bakım kaydı.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Kaydı oluşturan kullanıcının Firebase Auth UID değeri."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["INCOME", "EXPENSE"],
+          "description": "Kayıt türü: INCOME (Gelir) veya EXPENSE (Gider)."
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "PACKAGE_FEE",
+            "TIP",
+            "BONUS",
+            "OTHER_INCOME",
+            "FUEL",
+            "MAINTENANCE",
+            "EQUIPMENT",
+            "PHONE_DATA",
+            "TAX_INSURANCE",
+            "FOOD_DRINK",
+            "OTHER_EXPENSE"
+          ],
+          "description": "Gelir veya gider kategorisi."
+        },
+        "amount": {
+          "type": "number",
+          "description": "TL cinsinden tutar (> 0)."
+        },
+        "entryDateEpochMs": {
+          "type": "integer",
+          "description": "İşlemin gerçekleştiği tarihin milisaniye cinsinden zaman damgası."
+        },
+        "platform": {
+          "type": "string",
+          "description": "Çalışılan kurye platformu veya istasyon/servis adı."
+        },
+        "packageCount": {
+          "type": "integer",
+          "description": "Teslim edilen paket sayısı (gelir kayıtları için)."
+        },
+        "odometerKm": {
+          "type": "integer",
+          "description": "Yakıt alımı veya bakım anındaki araç kilometre sayacı."
+        },
+        "fuelLiters": {
+          "type": "number",
+          "description": "Alınan yakıt miktarı (litre)."
+        },
+        "maintenancePart": {
+          "type": "string",
+          "description": "Yapılan bakım veya değiştirilen parça açıklaması."
+        },
+        "nextServiceKm": {
+          "type": "integer",
+          "description": "Bir sonraki önerilen bakım kilometresi."
+        },
+        "note": {
+          "type": "string",
+          "description": "Kayıt hakkında ek not."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Oluşturulma sunucu zaman damgası (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Güncellenme sunucu zaman damgası (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "category",
+        "amount",
+        "entryDateEpochMs",
+        "platform",
+        "packageCount",
+        "odometerKm",
+        "fuelLiters",
+        "maintenancePart",
+        "nextServiceKm",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Kayıtlı kuryelerin kazanç sıralaması için e-posta/PII içermeyen özet istatistik kaydı.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Kullanıcının Firebase Auth UID değeri."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Sıralamada gösterilecek kurye takma adı veya maskelenmiş adı (1-40 karakter)."
+        },
+        "totalIncome": {
+          "type": "number",
+          "description": "Tüm zamanların toplam brüt kazancı (TL, >= 0)."
+        },
+        "weeklyIncome": {
+          "type": "number",
+          "description": "Bu haftanın toplam brüt kazancı (TL, >= 0)."
+        },
+        "monthlyIncome": {
+          "type": "number",
+          "description": "Bu ayın toplam brüt kazancı (TL, >= 0)."
+        },
+        "totalExpense": {
+          "type": "number",
+          "description": "Tüm zamanların toplam gideri (TL, >= 0)."
+        },
+        "netProfit": {
+          "type": "number",
+          "description": "Tüm zamanların net karı (TL)."
+        },
+        "totalPackages": {
+          "type": "integer",
+          "description": "Toplam teslim edilen paket sayısı (>= 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Oluşturulma sunucu zaman damgası (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Güncellenme sunucu zaman damgası (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "totalIncome",
+        "weeklyIncome",
+        "monthlyIncome",
+        "totalExpense",
+        "netProfit",
+        "totalPackages",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CourierDailyStat": {
+      "title": "CourierDailyStat",
+      "description": "Kuryenin belirli bir gündeki toplam kazanç ve paket teslimat özeti (herkese açık profil detayı için).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Kullanıcının Firebase Auth UID değeri."
+        },
+        "dayKey": {
+          "type": "string",
+          "description": "YYYY-MM-DD biçiminde gün anahtarı (1-16 karakter)."
+        },
+        "dayEpochMs": {
+          "type": "integer",
+          "description": "İlgili günün başlangıç zaman damgası (milisaniye, > 0)."
+        },
+        "income": {
+          "type": "number",
+          "description": "O gün elde edilen toplam brüt kazanç (TL, >= 0)."
+        },
+        "packageCount": {
+          "type": "integer",
+          "description": "O gün teslim edilen toplam paket sayısı (>= 0)."
+        },
+        "entryCount": {
+          "type": "integer",
+          "description": "O günkü gelir kayıt sayısı (>= 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Oluşturulma sunucu zaman damgası (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Güncellenme sunucu zaman damgası (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "dayKey",
+        "dayEpochMs",
+        "income",
+        "packageCount",
+        "entryCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserDirectoryEntry": {
+      "title": "UserDirectoryEntry",
+      "description": "Yalnızca yöneticinin ve kullanıcının kendisinin görebildiği kayıtlı kullanıcı dizini (PII içerir).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Kullanıcının Firebase Auth UID değeri."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Görünen ad (1-40 karakter)."
+        },
+        "email": {
+          "type": "string",
+          "description": "Kullanıcının Google e-posta adresi (yalnızca yönetici ve kullanıcı görebilir)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Oluşturulma sunucu zaman damgası (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Son görülme/güncellenme sunucu zaman damgası (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "BannedUserRecord": {
+      "title": "BannedUserRecord",
+      "description": "Yalnızca yöneticinin yönetebildiği engellenen kullanıcı kaydı.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Engellenen kullanıcının Firebase Auth UID değeri."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Engellenen kullanıcının görünen adı (1-40 karakter)."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Engelleme gerekçesi (0-200 karakter)."
+        },
+        "bannedByEmail": {
+          "type": "string",
+          "description": "Engellemeyi yapan yönetici e-postası."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Engelleme sunucu zaman damgası (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Güncellenme sunucu zaman damgası (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "reason", "bannedByEmail", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/ledger_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/LedgerEntry" },
+      "description": "Kullanıcıya özel kurye gelir, gider, yakıt ve araç bakım kayıtları."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Kayıtlı kullanıcıların kazanç ve paket istatistiklerine göre genel sıralaması."
+    },
+    "/leaderboard/{userId}/daily_stats/{dayKey}": {
+      "schema": { "$ref": "#/entities/CourierDailyStat" },
+      "description": "Sıralamadaki kuryelerin günlük kazanç ve paket adetleri."
+    },
+    "/user_directory/{userId}": {
+      "schema": { "$ref": "#/entities/UserDirectoryEntry" },
+      "description": "Yönetici ve hesap sahibiyle sınırlı kayıtlı kullanıcı dizini."
+    },
+    "/banned_users/{userId}": {
+      "schema": { "$ref": "#/entities/BannedUserRecord" },
+      "description": "Yalnızca yöneticinin oluşturup kaldırabildiği engelli kullanıcı kayıtları."
+    }
+  }
+}

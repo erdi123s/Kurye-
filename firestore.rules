@@ -1,0 +1,347 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             'email' in request.auth.token &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email == 'erdi123s@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isNotBanned(userId) {
+      return !exists(/databases/$(database)/documents/banned_users/$(userId));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategoryForType(type, category) {
+      return (type == 'INCOME' && category in ['PACKAGE_FEE', 'TIP', 'BONUS', 'OTHER_INCOME']) ||
+             (type == 'EXPENSE' && category in ['FUEL', 'MAINTENANCE', 'EQUIPMENT', 'PHONE_DATA', 'TAX_INSURANCE', 'FOOD_DRINK', 'OTHER_EXPENSE']);
+    }
+
+    function isValidLedgerEntry(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.type is string &&
+             data.type in ['INCOME', 'EXPENSE'] &&
+             data.category is string &&
+             isValidCategoryForType(data.type, data.category) &&
+             (data.amount is float || data.amount is int) &&
+             data.amount > 0 &&
+             data.amount <= 1000000 &&
+             data.entryDateEpochMs is int &&
+             data.entryDateEpochMs > 0 &&
+             data.platform is string &&
+             data.platform.size() <= 60 &&
+             data.packageCount is int &&
+             data.packageCount >= 0 &&
+             data.packageCount <= 10000 &&
+             data.odometerKm is int &&
+             data.odometerKm >= 0 &&
+             data.odometerKm <= 2000000 &&
+             (data.fuelLiters is float || data.fuelLiters is int) &&
+             data.fuelLiters >= 0 &&
+             data.fuelLiters <= 500 &&
+             data.maintenancePart is string &&
+             data.maintenancePart.size() <= 80 &&
+             data.nextServiceKm is int &&
+             data.nextServiceKm >= 0 &&
+             data.nextServiceKm <= 2000000 &&
+             data.note is string &&
+             data.note.size() <= 240;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 40 &&
+             (data.totalIncome is float || data.totalIncome is int) &&
+             data.totalIncome >= 0 &&
+             data.totalIncome <= 100000000 &&
+             (data.weeklyIncome is float || data.weeklyIncome is int) &&
+             data.weeklyIncome >= 0 &&
+             data.weeklyIncome <= 100000000 &&
+             (data.monthlyIncome is float || data.monthlyIncome is int) &&
+             data.monthlyIncome >= 0 &&
+             data.monthlyIncome <= 100000000 &&
+             (data.totalExpense is float || data.totalExpense is int) &&
+             data.totalExpense >= 0 &&
+             data.totalExpense <= 100000000 &&
+             (data.netProfit is float || data.netProfit is int) &&
+             data.netProfit >= -100000000 &&
+             data.netProfit <= 100000000 &&
+             data.totalPackages is int &&
+             data.totalPackages >= 0 &&
+             data.totalPackages <= 1000000;
+    }
+
+    function isValidDailyStat(data, userId, dayKey) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.dayKey is string &&
+             data.dayKey == dayKey &&
+             data.dayKey.size() >= 1 &&
+             data.dayKey.size() <= 16 &&
+             data.dayEpochMs is int &&
+             data.dayEpochMs > 0 &&
+             (data.income is float || data.income is int) &&
+             data.income >= 0 &&
+             data.income <= 100000000 &&
+             data.packageCount is int &&
+             data.packageCount >= 0 &&
+             data.packageCount <= 100000 &&
+             data.entryCount is int &&
+             data.entryCount >= 0 &&
+             data.entryCount <= 10000;
+    }
+
+    function isValidUserDirectoryEntry(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 40 &&
+             data.email is string &&
+             data.email.size() <= 120;
+    }
+
+    function isValidBanRecord(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 40 &&
+             data.reason is string &&
+             data.reason.size() <= 200 &&
+             data.bannedByEmail is string &&
+             data.bannedByEmail == 'erdi123s@gmail.com' &&
+             data.bannedByEmail.size() <= 120;
+    }
+
+    match /users/{userId}/ledger_entries/{entryId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(entryId);
+      allow list: if isOwner(userId) || isAdmin();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'type', 'category', 'amount', 'entryDateEpochMs',
+                         'platform', 'packageCount', 'odometerKm', 'fuelLiters',
+                         'maintenancePart', 'nextServiceKm', 'note', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'type', 'category', 'amount', 'entryDateEpochMs',
+                         'platform', 'packageCount', 'odometerKm', 'fuelLiters',
+                         'maintenancePart', 'nextServiceKm', 'note', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidLedgerEntry(incoming(), userId) &&
+                       isNotBanned(userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       isValidLedgerEntry(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'type', 'category', 'amount', 'entryDateEpochMs',
+                         'platform', 'packageCount', 'odometerKm', 'fuelLiters',
+                         'maintenancePart', 'nextServiceKm', 'note', 'updatedAt'
+                       ]) &&
+                       isNotBanned(userId);
+
+      allow delete: if (isOwner(userId) || isAdmin()) && isValidId(entryId);
+    }
+
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() &&
+                     resource.data.totalIncome >= 0;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'totalIncome', 'weeklyIncome',
+                         'monthlyIncome', 'totalExpense', 'netProfit', 'totalPackages',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'totalIncome', 'weeklyIncome',
+                         'monthlyIncome', 'totalExpense', 'netProfit', 'totalPackages',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidLeaderboardEntry(incoming(), userId) &&
+                       isNotBanned(userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidLeaderboardEntry(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'totalIncome', 'weeklyIncome',
+                         'monthlyIncome', 'totalExpense', 'netProfit', 'totalPackages',
+                         'updatedAt'
+                       ]) &&
+                       isNotBanned(userId);
+
+      allow delete: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+    }
+
+    match /leaderboard/{userId}/daily_stats/{dayKey} {
+      allow get: if isSignedIn() && isValidId(userId) && isValidId(dayKey);
+      allow list: if isSignedIn() &&
+                     isValidId(userId) &&
+                     resource.data.dayEpochMs > 0;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(dayKey) &&
+                       incoming().keys().hasAll([
+                         'userId', 'dayKey', 'dayEpochMs', 'income',
+                         'packageCount', 'entryCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'dayKey', 'dayEpochMs', 'income',
+                         'packageCount', 'entryCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidDailyStat(incoming(), userId, dayKey) &&
+                       isNotBanned(userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(dayKey) &&
+                       isValidDailyStat(incoming(), userId, dayKey) &&
+                       incoming().userId == existing().userId &&
+                       incoming().dayKey == existing().dayKey &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'dayEpochMs', 'income', 'packageCount', 'entryCount', 'updatedAt'
+                       ]) &&
+                       isNotBanned(userId);
+
+      allow delete: if (isOwner(userId) || isAdmin()) && isValidId(userId) && isValidId(dayKey);
+    }
+
+    match /user_directory/{userId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserDirectoryEntry(incoming(), userId) &&
+                       isNotBanned(userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserDirectoryEntry(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'updatedAt'
+                       ]) &&
+                       isNotBanned(userId);
+
+      allow delete: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+    }
+
+    match /banned_users/{userId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'reason', 'bannedByEmail', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'reason', 'bannedByEmail', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidBanRecord(incoming(), userId);
+
+      allow update: if isAdmin() &&
+                       isValidId(userId) &&
+                       isValidBanRecord(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'reason', 'updatedAt'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+  }
+}

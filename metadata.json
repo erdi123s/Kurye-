@@ -1,0 +1,8 @@
+{
+  "name": "Remix Kurye Defteri",
+  "description": "Kuryeler için günlük/haftalık gelir-gider tablosu, kilometre bazlı yakıt ve bakım masrafı takibi ve net kar raporlama uygulaması.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
